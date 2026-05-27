@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Гант-планировщик отпусков | Экспорт графика в Excel</title>
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #eef2f8;
+            padding: 1.5rem;
+        }
+
+        .main-app {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+
+        .header-area {
+            padding: 1.5rem 2rem 0.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e9f0f5;
+        }
+        .title h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f5e7e, #2f8fbb);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .title p {
+            color: #54738f;
+            font-size: 0.85rem;
+        }
+        .stats-badge {
+            background: #f0f6fc;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #1f5e7e;
+        }
+
+        .form-card {
+            margin: 1.5rem 2rem;
+            background: #fafdff;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            align-items: flex-end;
+            border: 1px solid #e2ecf5;
+        }
+        .field {
+            flex: 1;
+            min-width: 140px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        .field label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #5a7d9c;
+        }
+        .field input {
+            padding: 0.7rem 0.9rem;
+            border-radius: 1.2rem;
+            border: 1.5px solid #e0eaf2;
+            background: white;
+            transition: 0.2s;
+        }
+        .field input:focus {
+            outline: none;
+            border-color: #2f8fbb;
+            box-shadow: 0 0 0 3px rgba(47,143,187,0.1);
+        }
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-primary {
+            background: #22668d;
+            color: white;
+        }
+        .btn-primary:hover { background: #0e4d6e; transform: translateY(-1px);}
+        .btn-success {
+            background: #2a7f55;
+            color: white;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #b9d2e7;
+            color: #2c6285;
+        }
+        .btn-outline:hover { background: #eef4fc; }
+        .btn-excel {
+            background: #1f724c;
+            color: white;
+        }
+        .btn-excel:hover { background: #0f593b; }
+
+        .action-bar {
+            padding: 0 2rem 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .universal-card {
+            margin: 0 2rem 1.5rem 2rem;
+            border-radius: 1.5rem;
+            border: 1px solid #e5edf4;
+            background: white;
+            transition: all 0.2s;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1.2rem;
+            background: #f9fdfe;
+            border-bottom: 1px solid #e2ecf5;
+            border-radius: 1.5rem 1.5rem 0 0;
+        }
+        .card-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c6285;
+        }
+        .fullscreen-btn {
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #5f8db0;
+            padding: 4px 8px;
+            border-radius: 30px;
+            transition: 0.1s;
+        }
+        .fullscreen-btn:hover {
+            background: #e9f0f5;
+            color: #1f5e7e;
+        }
+        .card-content {
+            transition: all 0.2s;
+            overflow: auto;
+        }
+        .universal-card.fullscreen {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            z-index: 1000;
+            margin: 0;
+            width: calc(100% - 20px);
+            height: calc(100% - 20px);
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px black;
+            display: flex;
+            flex-direction: column;
+        }
+        .universal-card.fullscreen .card-header {
+            flex-shrink: 0;
+        }
+        .universal-card.fullscreen .card-content {
+            flex: 1;
+            overflow: auto;
+            padding: 1rem;
+        }
+        .gantt-wrapper {
+            overflow-x: auto;
+            padding: 0.5rem 0;
+        }
+        .gantt-table {
+            min-width: 800px;
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.8rem;
+        }
+        .gantt-table th {
+            background: #f9fdfe;
+            padding: 0.9rem 0.3rem;
+            text-align: center;
+            font-weight: 600;
+            color: #2c6285;
+            border-bottom: 1px solid #e2ecf5;
+            position: sticky;
+            top: 0;
+            background-color: #ffffff;
+        }
+        .gantt-table td {
+            padding: 0.5rem 0.2rem;
+            border-bottom: 1px solid #f0f5fa;
+            vertical-align: middle;
+        }
+        .employee-col {
+            font-weight: 600;
+            background-color: #fefefe;
+            padding-left: 1rem !important;
+            white-space: nowrap;
+        }
+        .gantt-bar-container {
+            position: relative;
+            width: 100%;
+            height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        .gantt-bar {
+            position: absolute;
+            background: #3f9bcb;
+            border-radius: 20px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding-left: 8px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .gantt-bar:hover {
+            filter: brightness(0.95);
+            transform: scaleY(1.02);
+        }
+        .timeline-cell {
+            position: relative;
+            height: 44px;
+        }
+        .vacation-list-area {
+            padding: 1rem;
+            background: #fafdff;
+        }
+        .footer-note {
+            padding: 0.8rem 2rem 1.5rem;
+            font-size: 0.7rem;
+            color: #7d9cbd;
+            border-top: 1px solid #eaf1f8;
+        }
+        .scroll-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+            z-index: 1100;
+            background: rgba(255,255,255,0.9);
+            padding: 6px 12px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .scroll-btn {
+            background: #1f6e94;
+            border: none;
+            color: white;
+            border-radius: 30px;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.1s;
+        }
+        .scroll-btn:hover { background: #0e4d6e; }
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .form-card { flex-direction: column; align-items: stretch; }
+            .universal-card { margin: 0 1rem 1rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="main-app">
+    <div class="header-area">
+        <div class="title">
+            <h1><i class="fas fa-chart-gantt" style="color:#2f8fbb;"></i> Гант‑план отпусков</h1>
+            <p>Визуальный график с учётом праздников и выходных (РФ 2025)</p>
+        </div>
+        <div class="stats-badge" id="globalStats">📊 0 сотрудников · 0 дней</div>
+    </div>
+
+    <div class="form-card">
+        <div class="field"><label><i class="fas fa-user"></i> Сотрудник</label><input type="text" id="empName" placeholder="Например: Анна Смирнова"></div>
+        <div class="field"><label><i class="fas fa-calendar-alt"></i> Начало</label><input type="date" id="startDate"></div>
+        <div class="field"><label><i class="fas fa-calendar-check"></i> Окончание</label><input type="date" id="endDate"></div>
+        <div class="field"><label><i class="fas fa-building"></i> Отдел</label><input type="text" id="dept" placeholder="Маркетинг / IT"></div>
+        <div class="field" style="flex-direction: row; gap: 8px;">
+            <button class="btn btn-primary" id="addBtn"><i class="fas fa-plus"></i> Добавить</button>
+            <button class="btn btn-outline" id="cancelEdit" style="display: none;">Отмена</button>
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-excel" id="exportExcelBtn"><i class="fas fa-file-excel"></i> Экспорт в Excel (таблица)</button>
+            <button class="btn btn-outline" id="exportGanttExcelBtn"><i class="fas fa-chart-gantt"></i> Экспорт Ганта в Excel</button>
+            <button class="btn btn-outline" id="copyGanttBtn"><i class="fas fa-copy"></i> Копировать Гант-таблицу</button>
+        </div>
+        <div><button class="btn btn-outline" id="clearAllBtn"><i class="fas fa-trash-alt"></i> Очистить всё</button></div>
+    </div>
+
+    <!-- КАРТОЧКА ГАНТА -->
+    <div class="universal-card" id="ganttCard">
+        <div class="card-header">
+            <h3><i class="fas fa-chart-line"></i> Диаграмма Ганта (клик по полоске = удалить отпуск)</h3>
+            <button class="fullscreen-btn" id="fullscreenGanttBtn" title="Развернуть на весь экран"><i class="fas fa-expand"></i></button>
+        </div>
+        <div class="card-content" id="ganttContent">
+            <div class="gantt-wrapper" id="ganttWrapper">
+                <table class="gantt-table" id="ganttTable">
+                    <thead id="ganttHeader"></thead>
+                    <tbody id="ganttBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- КАРТОЧКА УПРАВЛЕНИЯ -->
+    <div class="universal-card" id="vacControlCard">
+        <div class="card-header">
+            <h3><i class="fas fa-list-ul"></i> Управление отпусками (редактировать / удалить)</h3>
+            <button class="fullscreen-btn" id="fullscreenVacBtn" title="Развернуть на весь экран"><i class="fas fa-expand"></i></button>
+        </div>
+        <div class="card-content" id="vacContent">
+            <div class="vacation-list-area" id="vacationListContainer">
+                <div id="vacListItems">Загрузка...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        <i class="fas fa-info-circle"></i> * Экспорт Ганта в Excel создаёт текстовое представление диаграммы (символ █ обозначает день отпуска). Рабочие дни рассчитаны по производственному календарю РФ.
+    </div>
+</div>
+
+<script>
+    // ------------------ ПРОИЗВОДСТВЕННЫЙ КАЛЕНДАРЬ ------------------
+    function isHolidayOrWeekend(date) {
+        const d = new Date(date);
+        const dayOfWeek = d.getDay();
+        if (dayOfWeek === 0 || dayOfWeek === 6) return true;
+        const year = d.getFullYear();
+        const month = d.getMonth() + 1;
+        const day = d.getDate();
+        const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const holidays2025 = [
+            "2025-01-01","2025-01-02","2025-01-03","2025-01-04","2025-01-05","2025-01-06","2025-01-07","2025-01-08",
+            "2025-02-23","2025-03-08","2025-05-01","2025-05-09","2025-06-12","2025-11-04"
+        ];
+        return holidays2025.includes(dateStr);
+    }
+
+    function countWorkDays(startStr, endStr) {
+        let start = new Date(startStr), end = new Date(endStr);
+        if (isNaN(start) || isNaN(end) || start > end) return 0;
+        let work = 0, cur = new Date(start);
+        while (cur <= end) {
+            if (!isHolidayOrWeekend(cur)) work++;
+            cur.setDate(cur.getDate() + 1);
+        }
+        return work;
+    }
+    function totalDays(start, end) {
+        let s = new Date(start), e = new Date(end);
+        return Math.floor((e - s) / (86400000)) + 1;
+    }
+
+    // ---------- Глобальное состояние ----------
+    let vacations = [];
+    let editId = null;
+    
+    // DOM элементы
+    const empNameInp = document.getElementById('empName');
+    const startInp = document.getElementById('startDate');
+    const endInp = document.getElementById('endDate');
+    const deptInp = document.getElementById('dept');
+    const addBtn = document.getElementById('addBtn');
+    const cancelBtn = document.getElementById('cancelEdit');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+    const exportGanttExcelBtn = document.getElementById('exportGanttExcelBtn');
+    const copyGanttBtn = document.getElementById('copyGanttBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const ganttHeader = document.getElementById('ganttHeader');
+    const ganttBody = document.getElementById('ganttBody');
+    const globalStatsSpan = document.getElementById('globalStats');
+    const ganttCard = document.getElementById('ganttCard');
+    const vacControlCard = document.getElementById('vacControlCard');
+    const fullscreenGanttBtn = document.getElementById('fullscreenGanttBtn');
+    const fullscreenVacBtn = document.getElementById('fullscreenVacBtn');
+
+    function saveToLocal() { localStorage.setItem('gantt_vacation_data', JSON.stringify(vacations)); }
+    function loadFromLocal() {
+        const stored = localStorage.getItem('gantt_vacation_data');
+        if (stored) {
+            try { vacations = JSON.parse(stored); } catch(e) { vacations = []; }
+        } else {
+            vacations = [
+                { id: Date.now()+1, name: "Екатерина Морозова", start: "2025-07-10", end: "2025-07-23", department: "Дизайн" },
+                { id: Date.now()+2, name: "Денис Кравцов", start: "2025-05-01", end: "2025-05-12", department: "Разработка" },
+                { id: Date.now()+3, name: "Мария Тихонова", start: "2025-08-18", end: "2025-08-29", department: "HR" },
+                { id: Date.now()+4, name: "Алексей Павлов", start: "2025-09-01", end: "2025-09-07", department: "Аналитика" }
+            ];
+        }
+        renderGanttAndTable();
+    }
+
+    // Получение массива дней для текущего диапазона (используется для экспорта)
+    function getDaysArray() {
+        let minDate = new Date();
+        let maxDate = new Date();
+        if (vacations.length === 0) {
+            minDate = new Date(2025, 4, 1);
+            maxDate = new Date(2025, 8, 30);
+        } else {
+            let starts = vacations.map(v => new Date(v.start));
+            let ends = vacations.map(v => new Date(v.end));
+            minDate = new Date(Math.min(...starts));
+            maxDate = new Date(Math.max(...ends));
+        }
+        minDate.setDate(minDate.getDate() - 12);
+        maxDate.setDate(maxDate.getDate() + 12);
+        if (minDate < new Date(2025,0,1)) minDate = new Date(2025,0,1);
+        if (maxDate > new Date(2025,11,31)) maxDate = new Date(2025,11,31);
+        let daysArray = [];
+        let current = new Date(minDate);
+        while (current <= maxDate) {
+            daysArray.push(new Date(current));
+            current.setDate(current.getDate() + 1);
+        }
+        return daysArray;
+    }
+
+    // ЭКСПОРТ ГАНТА В EXCEL (текстовое представление)
+    function exportGanttToExcel() {
+        if (vacations.length === 0) { alert('Нет данных для экспорта'); return; }
+        const daysArray = getDaysArray();
+        const employeeMap = new Map();
+        vacations.forEach(vac => {
+            if (!employeeMap.has(vac.name)) employeeMap.set(vac.name, []);
+            employeeMap.get(vac.name).push(vac);
+        });
+        const sortedEmployees = Array.from(employeeMap.keys()).sort();
+        
+        // Заголовки: даты
+        let headers = ['Сотрудник / Отдел'];
+        for (let d of daysArray) {
+            headers.push(`${d.getDate()}/${d.getMonth()+1}`);
+        }
+        let excelRows = [headers];
+        
+        for (let emp of sortedEmployees) {
+            const empVacations = employeeMap.get(emp);
+            const deptName = empVacations[0]?.department || '—';
+            let row = [`${emp} (${deptName})`];
+            for (let day of daysArray) {
+                const dateStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+                let onVacation = false;
+                for (let vac of empVacations) {
+                    if (dateStr >= vac.start && dateStr <= vac.end) { onVacation = true; break; }
+                }
+                row.push(onVacation ? '█' : '');
+            }
+            excelRows.push(row);
+        }
+        // Добавим легенду
+        excelRows.push(['']);
+        excelRows.push(['Легенда:', '█ - день отпуска', '', '', '']);
+        excelRows.push(['Всего сотрудников:', sortedEmployees.length, 'Всего записей отпусков:', vacations.length]);
+        
+        const ws = XLSX.utils.aoa_to_sheet(excelRows);
+        ws['!cols'] = [{wch:25}, ...daysArray.map(() => ({wch:5}))];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Гант_диаграмма');
+        XLSX.writeFile(wb, `Гант_график_отпусков_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+    
+    // КОПИРОВАНИЕ ГАНТА В ТЕКСТОВОМ ВИДЕ
+    async function copyGanttAsText() {
+        if (vacations.length === 0) { alert('Нет данных для копирования'); return; }
+        const daysArray = getDaysArray();
+        const employeeMap = new Map();
+        vacations.forEach(vac => {
+            if (!employeeMap.has(vac.name)) employeeMap.set(vac.name, []);
+            employeeMap.get(vac.name).push(vac);
+        });
+        const sortedEmployees = Array.from(employeeMap.keys()).sort();
+        
+        // Создаём текстовую таблицу
+        let headerRow = 'Сотрудник          ';
+        for (let d of daysArray) {
+            headerRow += `${d.getDate().toString().padStart(2,' ')} `;
+        }
+        let lines = [headerRow];
+        lines.push('─'.repeat(headerRow.length));
+        
+        for (let emp of sortedEmployees) {
+            const empVacations = employeeMap.get(emp);
+            const deptName = empVacations[0]?.department || '—';
+            let empNameShort = emp.length > 18 ? emp.substring(0,15)+'...' : emp;
+            empNameShort = (empNameShort + ' (' + deptName + ')').padEnd(20, ' ');
+            let row = empNameShort;
+            for (let day of daysArray) {
+                const dateStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+                let onVacation = false;
+                for (let vac of empVacations) {
+                    if (dateStr >= vac.start && dateStr <= vac.end) { onVacation = true; break; }
+                }
+                row += (onVacation ? '█ ' : '· ');
+            }
+            lines.push(row);
+        }
+        const textResult = lines.join('\n');
+        try {
+            await navigator.clipboard.writeText(textResult);
+            alert('✅ Гант-таблица скопирована в буфер обмена! Можно вставить в Excel или любой текстовый редактор.');
+        } catch(err) {
+            alert('Не удалось скопировать, но вы можете выделить таблицу вручную.');
+        }
+    }
+
+    // Рендер Ганта и обновление списка
+    function renderGanttAndTable() {
+        if (!ganttHeader || !ganttBody) return;
+        const daysArray = getDaysArray();
+        
+        // Заголовок
+        let theadHtml = `<tr><th style="min-width: 160px;">Сотрудник / Отдел</th>`;
+        let currentMonth = -1;
+        for (let i = 0; i < daysArray.length; i++) {
+            const d = daysArray[i];
+            const month = d.getMonth();
+            const monthName = d.toLocaleString('ru', { month: 'short' });
+            if (month !== currentMonth) {
+                if (currentMonth !== -1) theadHtml += `<th></th>`;
+                theadHtml += `<th colspan="1" style="background:#f9fdff; text-align:center; font-weight:700;">${monthName}</th>`;
+                currentMonth = month;
+            } else {
+                theadHtml += `<th></th>`;
+            }
+        }
+        theadHtml += `<tr><th style="background:#fafeff;">👤 Сотрудник</th>`;
+        for (let i = 0; i < daysArray.length; i++) {
+            const d = daysArray[i];
+            const dayNum = d.getDate();
+            const isWeekend = (d.getDay() === 0 || d.getDay() === 6);
+            const isHolidayFlag = isHolidayOrWeekend(d);
+            let style = '';
+            if (isWeekend) style = 'background: #fff7ef; color:#b28b5e;';
+            if (isHolidayFlag && !isWeekend) style = 'background: #ffe9e5; color:#c75c48;';
+            theadHtml += `<th style="font-weight:400; font-size:0.7rem; text-align:center; ${style}">${dayNum}</th>`;
+        }
+        theadHtml += `</tr>`;
+        ganttHeader.innerHTML = theadHtml;
+        
+        const employeeMap = new Map();
+        vacations.forEach(vac => {
+            if (!employeeMap.has(vac.name)) employeeMap.set(vac.name, []);
+            employeeMap.get(vac.name).push(vac);
+        });
+        const sortedEmployees = Array.from(employeeMap.keys()).sort();
+        let totalWorkDaysSum = 0;
+        vacations.forEach(v => totalWorkDaysSum += countWorkDays(v.start, v.end));
+        globalStatsSpan.innerText = `📊 ${vacations.length} записей · ${totalWorkDaysSum} раб. дней`;
+        
+        let tbodyHtml = '';
+        for (let emp of sortedEmployees) {
+            const empVacations = employeeMap.get(emp);
+            const deptName = empVacations[0]?.department || '—';
+            tbodyHtml += `<tr>`;
+            tbodyHtml += `<td class="employee-col"><div><strong>${escapeHtml(emp)}</strong><br><span style="font-size:0.7rem;">${escapeHtml(deptName)}</span></div></td>`;
+            for (let i = 0; i < daysArray.length; i++) {
+                const currentDate = daysArray[i];
+                const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth()+1).padStart(2,'0')}-${String(currentDate.getDate()).padStart(2,'0')}`;
+                let activeVacation = null;
+                for (let vac of empVacations) {
+                    if (dateStr >= vac.start && dateStr <= vac.end) { activeVacation = vac; break; }
+                }
+                if (activeVacation) {
+                    const prevDate = new Date(currentDate);
+                    prevDate.setDate(prevDate.getDate() - 1);
+                    const prevDateStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth()+1).padStart(2,'0')}-${String(prevDate.getDate()).padStart(2,'0')}`;
+                    const isStartOfVac = !empVacations.some(v => v.start <= prevDateStr && v.end >= prevDateStr);
+                    if (isStartOfVac) {
+                        let durationDays = 0;
+                        let tempDate = new Date(currentDate);
+                        while (tempDate <= new Date(activeVacation.end)) {
+                            const curStr = `${tempDate.getFullYear()}-${String(tempDate.getMonth()+1).padStart(2,'0')}-${String(tempDate.getDate()).padStart(2,'0')}`;
+                            if (empVacations.some(v => v.start <= curStr && v.end >= curStr)) durationDays++;
+                            else break;
+                            tempDate.setDate(tempDate.getDate() + 1);
+                        }
+                        const widthPercent = (durationDays / daysArray.length) * 100;
+                        const tooltipText = `${activeVacation.name} | ${activeVacation.start} → ${activeVacation.end} | Раб.дней: ${countWorkDays(activeVacation.start, activeVacation.end)}`;
+                        tbodyHtml += `<td class="timeline-cell" style="position:relative; padding:0;">
+                                        <div class="gantt-bar-container">
+                                            <div class="gantt-bar" style="left:0%; width:${widthPercent}%;" title="${escapeHtml(tooltipText)}" data-vacid="${activeVacation.id}">
+                                                <span style="margin-left:5px;">✈️ ${activeVacation.name.split(' ')[0]}</span>
+                                            </div>
+                                        </div>
+                                        </td>`;
+                        for (let skip = 1; skip < durationDays; skip++) {
+                            if (i+skip < daysArray.length) tbodyHtml += `<td style="background: #e9f3fe;"></td>`;
+                        }
+                        i += durationDays - 1;
+                        continue;
+                    } else {
+                        tbodyHtml += `<td style="background: #eef4fc;"></td>`;
+                        continue;
+                    }
+                } else {
+                    let bgStyle = '';
+                    const isWeek = (currentDate.getDay() === 0 || currentDate.getDay() === 6);
+                    const isHol = isHolidayOrWeekend(currentDate);
+                    if (isWeek) bgStyle = 'background:#fffaf0;';
+                    if (isHol && !isWeek) bgStyle = 'background:#fff2ef;';
+                    tbodyHtml += `<td style="${bgStyle}"></td>`;
+                }
+            }
+            tbodyHtml += `</tr>`;
+        }
+        ganttBody.innerHTML = tbodyHtml;
+        attachGanttBarEvents();
+        renderVacationControlList();
+    }
+    
+    function attachGanttBarEvents() {
+        document.querySelectorAll('.gantt-bar').forEach(bar => {
+            bar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const vacId = parseInt(bar.dataset.vacid);
+                if (vacId && confirm('Удалить этот отпуск?')) deleteById(vacId);
+            });
+        });
+    }
+    
+    function renderVacationControlList() {
+        const listContainer = document.getElementById('vacListItems');
+        if (!listContainer) return;
+        if (vacations.length === 0) {
+            listContainer.innerHTML = '<div style="padding: 0.5rem; color: #869db3;">Нет записей, добавьте отпуск</div>';
+            return;
+        }
+        let html = `<div style="display: flex; flex-wrap: wrap; gap: 12px;">`;
+        vacations.forEach(v => {
+            html += `<div style="background: #eef3fc; border-radius: 2rem; padding: 0.4rem 1.2rem; display: inline-flex; align-items: center; gap: 12px;">
+                        <span><strong>${escapeHtml(v.name)}</strong> ${v.start} – ${v.end} <span style="background:#d9e8f2; border-radius:20px; padding:2px 8px;">раб.дней: ${countWorkDays(v.start, v.end)}</span></span>
+                        <button class="edit-vac-btn" data-id="${v.id}" style="background:none; border:none; cursor:pointer; color:#2f8fbb;"><i class="fas fa-pen"></i></button>
+                        <button class="delete-vac-btn" data-id="${v.id}" style="background:none; border:none; cursor:pointer; color:#cc5a4a;"><i class="fas fa-trash"></i></button>
+                    </div>`;
+        });
+        html += `</div>`;
+        listContainer.innerHTML = html;
+        document.querySelectorAll('.edit-vac-btn').forEach(btn => btn.addEventListener('click', (e) => { const id = parseInt(btn.dataset.id); startEdit(id); }));
+        document.querySelectorAll('.delete-vac-btn').forEach(btn => btn.addEventListener('click', (e) => { const id = parseInt(btn.dataset.id); deleteById(id); }));
+    }
+    
+    function deleteById(id) {
+        vacations = vacations.filter(v => v.id !== id);
+        if (editId === id) resetForm();
+        renderGanttAndTable();
+        saveToLocal();
+    }
+    function startEdit(id) {
+        const vac = vacations.find(v => v.id === id);
+        if (!vac) return;
+        editId = id;
+        empNameInp.value = vac.name;
+        startInp.value = vac.start;
+        endInp.value = vac.end;
+        deptInp.value = vac.department || '';
+        addBtn.innerHTML = '<i class="fas fa-save"></i> Сохранить';
+        addBtn.classList.remove('btn-primary');
+        addBtn.classList.add('btn-success');
+        cancelBtn.style.display = 'inline-flex';
+    }
+    function resetForm() {
+        empNameInp.value = '';
+        startInp.value = '';
+        endInp.value = '';
+        deptInp.value = '';
+        editId = null;
+        addBtn.innerHTML = '<i class="fas fa-plus"></i> Добавить';
+        addBtn.classList.add('btn-primary');
+        addBtn.classList.remove('btn-success');
+        cancelBtn.style.display = 'none';
+    }
+    function addOrUpdate() {
+        const name = empNameInp.value.trim();
+        const start = startInp.value;
+        const end = endInp.value;
+        const department = deptInp.value.trim();
+        if (!name) { alert('Введите ФИО'); return; }
+        if (!start || !end) { alert('Укажите даты'); return; }
+        if (new Date(start) > new Date(end)) { alert('Дата начала не позже окончания'); return; }
+        if (editId === null) {
+            vacations.push({ id: Date.now(), name, start, end, department });
+        } else {
+            const idx = vacations.findIndex(v => v.id === editId);
+            if (idx !== -1) vacations[idx] = { ...vacations[idx], name, start, end, department };
+            resetForm();
+        }
+        renderGanttAndTable();
+        saveToLocal();
+        if (editId === null) resetForm(); else resetForm();
+    }
+    function clearAll() { if(vacations.length && confirm('Удалить все отпуска?')) { vacations = []; resetForm(); renderGanttAndTable(); saveToLocal(); } }
+    
+    function exportRegularExcel() {
+        if(!vacations.length) { alert('Нет данных для экспорта'); return; }
+        const rows = [['Сотрудник','Отдел','Начало','Окончание','Календарных дней','Рабочих дней']];
+        vacations.forEach(v => rows.push([v.name, v.department||'—', v.start, v.end, totalDays(v.start, v.end), countWorkDays(v.start, v.end)]));
+        const totalWork = vacations.reduce((s,v)=> s+ countWorkDays(v.start, v.end),0);
+        rows.push([],['ИТОГО:',`Сотрудников: ${vacations.length}`,`Рабочих дней всего: ${totalWork}`]);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{wch:25},{wch:18},{wch:14},{wch:14},{wch:16},{wch:18}];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Отпуски');
+        XLSX.writeFile(wb, `Отпуски_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+    
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+    
+    // Полноэкранный режим
+    let activeScrollControls = null;
+    function toggleFullscreen(cardElement, isGantt = false) {
+        if (!cardElement) return;
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+            if (cardElement.classList.contains('fullscreen')) {
+                cardElement.classList.remove('fullscreen');
+                if (activeScrollControls) activeScrollControls.remove();
+                activeScrollControls = null;
+            }
+        } else {
+            cardElement.classList.add('fullscreen');
+            if (cardElement.requestFullscreen) {
+                cardElement.requestFullscreen().catch(err => { cardElement.classList.remove('fullscreen'); });
+            }
+            if (isGantt && activeScrollControls === null) {
+                const controls = document.createElement('div');
+                controls.className = 'scroll-controls';
+                controls.innerHTML = `<button class="scroll-btn" id="scrollLeftBtn"><i class="fas fa-chevron-left"></i></button>
+                                      <button class="scroll-btn" id="scrollRightBtn"><i class="fas fa-chevron-right"></i></button>`;
+                cardElement.appendChild(controls);
+                activeScrollControls = controls;
+                const wrapper = cardElement.querySelector('.gantt-wrapper');
+                if (wrapper) {
+                    const scrollStep = 300;
+                    document.getElementById('scrollLeftBtn')?.addEventListener('click', () => { wrapper.scrollBy({ left: -scrollStep, behavior: 'smooth' }); });
+                    document.getElementById('scrollRightBtn')?.addEventListener('click', () => { wrapper.scrollBy({ left: scrollStep, behavior: 'smooth' }); });
+                }
+            }
+        }
+    }
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+            ganttCard.classList.remove('fullscreen');
+            vacControlCard.classList.remove('fullscreen');
+            if (activeScrollControls) activeScrollControls.remove();
+            activeScrollControls = null;
+        }
+    });
+    fullscreenGanttBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(ganttCard, true); });
+    fullscreenVacBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(vacControlCard, false); });
+    
+    addBtn.addEventListener('click', addOrUpdate);
+    cancelBtn.addEventListener('click', resetForm);
+    clearAllBtn.addEventListener('click', clearAll);
+    exportExcelBtn.addEventListener('click', exportRegularExcel);
+    exportGanttExcelBtn.addEventListener('click', exportGanttToExcel);
+    copyGanttBtn.addEventListener('click', copyGanttAsText);
+    
+    loadFromLocal();
+</script>
+</body>
+</html>
